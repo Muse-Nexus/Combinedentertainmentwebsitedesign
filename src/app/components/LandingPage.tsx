@@ -173,36 +173,33 @@ function LightningFlash({ active }: { active: boolean }) {
 
 function Rainbow({
   active,
-  mobile,
+  revealLine,
   reduceMotion,
   className = '',
 }: {
   active: boolean;
-  mobile: boolean;
+  revealLine: MotionValue<string>;
   reduceMotion: boolean;
   className?: string;
 }) {
-  // 0 = hidden below the sea horizon, 100 = the whole arc is up.
-  const rise = useMotionValue(0);
+  // The rainbow is uncovered by the same line as the colour: everything below
+  // the umbrella is in colour with its rainbow, everything above is still storm.
+  // Once the sun is out, the line keeps climbing so the top of the arc clears too.
+  const lift = useMotionValue(0);
   useEffect(() => {
-    const controls = animate(rise, active ? 100 : 0, {
-      duration: reduceMotion ? 0 : active ? (mobile ? 1.8 : 2.8) : 0.6,
+    const controls = animate(lift, active ? -40 : 0, {
+      duration: reduceMotion ? 0 : 0.8,
       ease: 'easeOut',
-      delay: active && !reduceMotion ? 0.15 : 0,
     });
     return () => controls.stop();
-  }, [active, mobile, reduceMotion, rise]);
-
-  // A soft reveal edge that climbs from the horizon to above the top of the frame.
-  const edge = useTransform(rise, [0, 100], [60, -22]);
-  const mask = useMotionTemplate`linear-gradient(to top, black calc(100% - ${edge}% - 1%), transparent calc(100% - ${edge}% + 18%))`;
-  const opacity = useTransform(rise, [0, 12, 100], [0, 1, 1]);
+  }, [active, lift, reduceMotion]);
+  const mask = useMotionTemplate`linear-gradient(to bottom, transparent calc(${revealLine} + ${lift}vh), black calc(${revealLine} + ${lift}vh + 46px))`;
 
   return (
     <motion.div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-10"
-      style={{ opacity, maskImage: mask, WebkitMaskImage: mask }}
+      style={{ maskImage: mask, WebkitMaskImage: mask }}
     >
       <picture className="absolute inset-0 block overflow-hidden">
         <source media="(max-width: 767px)" srcSet={RAINBOW_MOBILE} type="image/webp" />
@@ -215,23 +212,6 @@ function Rainbow({
           className={`h-full w-full object-cover ${className}`}
         />
       </picture>
-    </motion.div>
-  );
-}
-
-function Sun({ active, mobile }: { active: boolean; mobile: boolean }) {
-  if (!active) return null;
-
-  return (
-    <motion.div
-      initial={{ y: '28vh', opacity: 0 }}
-      animate={{ y: 0, opacity: mobile ? 0.65 : 1 }}
-      exit={{ y: '28vh', opacity: 0 }}
-      transition={{ duration: mobile ? 1.1 : 2.4, type: 'spring', bounce: 0.16 }}
-      aria-hidden="true"
-      className={`pointer-events-none absolute right-[4%] top-[4%] z-[46] ${mobile ? 'h-24 w-24' : 'h-64 w-64'}`}
-    >
-      <div className={`${mobile ? 'h-20 w-20' : 'h-40 w-40'} relative z-10 rounded-full bg-yellow-300 blur-md shadow-[0_0_80px_rgba(255,200,0,0.75)]`} />
     </motion.div>
   );
 }
@@ -674,7 +654,7 @@ export function LandingPage() {
               className={heroObjectPosition}
             />
 
-            <Rainbow active={isMiracle} mobile={mobile} reduceMotion={Boolean(reduceMotion)} className={heroObjectPosition} />
+            <Rainbow active={isMiracle} revealLine={maskLine} reduceMotion={Boolean(reduceMotion)} className={heroObjectPosition} />
 
             <motion.div
               className="absolute inset-0 z-20"
@@ -695,9 +675,6 @@ export function LandingPage() {
           <RainEffect active={!isMiracle} intensity={mobile ? 0.75 : 1.3} />
         </motion.div>
 
-        <AnimatePresence>
-          <Sun active={isMiracle} mobile={mobile} />
-        </AnimatePresence>
         <LightningFlash active={!isMiracle} />
 
         <motion.div
