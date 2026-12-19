@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  animate,
   AnimatePresence,
   motion,
   type MotionValue,
   useMotionTemplate,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -19,6 +21,11 @@ import { HomeContent } from './HomeContent';
 
 const HERO_DESKTOP = '/media/client-selected/home/brenton-jolie-patriotic-hero-hd.webp';
 const HERO_MOBILE = '/media/client-selected/home/brenton-jolie-patriotic-mobile-hd.webp';
+// Sky-only layers for the same photos: a real Hawaiian double rainbow made in
+// Higgsfield, cut out around Brenton, Jolie, the flags, the hoop and the tree,
+// so the rainbow always sits behind them and never over a face.
+const RAINBOW_DESKTOP = '/media/hero-rainbow/brenton-jolie-patriotic-rainbow-hd.webp';
+const RAINBOW_MOBILE = '/media/hero-rainbow/brenton-jolie-patriotic-rainbow-mobile-hd.webp';
 const LOGO = '/media/logos/White Primary Logo Raining Entertainment.png';
 const CLOUD_TEXTURE = '/media/clouds-wipe-adobe-alpha.png';
 
@@ -164,27 +171,50 @@ function LightningFlash({ active }: { active: boolean }) {
   );
 }
 
-function Rainbow({ active, mobile }: { active: boolean; mobile: boolean }) {
+function Rainbow({
+  active,
+  mobile,
+  reduceMotion,
+  className = '',
+}: {
+  active: boolean;
+  mobile: boolean;
+  reduceMotion: boolean;
+  className?: string;
+}) {
+  // 0 = hidden below the sea horizon, 100 = the whole arc is up.
+  const rise = useMotionValue(0);
+  useEffect(() => {
+    const controls = animate(rise, active ? 100 : 0, {
+      duration: reduceMotion ? 0 : active ? (mobile ? 1.8 : 2.8) : 0.6,
+      ease: 'easeOut',
+      delay: active && !reduceMotion ? 0.15 : 0,
+    });
+    return () => controls.stop();
+  }, [active, mobile, reduceMotion, rise]);
+
+  // A soft reveal edge that climbs from the horizon to above the top of the frame.
+  const edge = useTransform(rise, [0, 100], [60, -22]);
+  const mask = useMotionTemplate`linear-gradient(to top, black calc(100% - ${edge}% - 1%), transparent calc(100% - ${edge}% + 18%))`;
+  const opacity = useTransform(rise, [0, 12, 100], [0, 1, 1]);
+
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: active ? (mobile ? 0.58 : 0.6) : 0, scale: active ? 1 : 0.9 }}
-      transition={{ duration: mobile ? 1.3 : 2.2, ease: 'easeOut', delay: 0.1 }}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[45] flex items-end justify-center overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-10"
+      style={{ opacity, maskImage: mask, WebkitMaskImage: mask }}
     >
-      <div
-        className={`${
-          mobile
-            ? 'h-[140vw] w-[140vw] -translate-y-[10%]'
-            : 'h-[min(150vw,260svh)] w-[min(150vw,260svh)] translate-y-[50%]'
-        } rounded-full`}
-        style={{
-          background: `radial-gradient(circle at center, transparent 58%, rgba(148,0,211,.55) 58.5%, rgba(75,0,130,.55) 59.5%, rgba(0,0,255,.55) 60.5%, rgba(0,255,0,.55) 61.5%, rgba(255,255,0,.55) 62.5%, rgba(255,127,0,.55) 63.5%, rgba(255,0,0,.55) 64.5%, transparent 65%)`,
-          maskImage: 'linear-gradient(to bottom, black 38%, transparent 72%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 38%, transparent 72%)',
-        }}
-      />
+      <picture className="absolute inset-0 block overflow-hidden">
+        <source media="(max-width: 767px)" srcSet={RAINBOW_MOBILE} type="image/webp" />
+        <img
+          src={RAINBOW_DESKTOP}
+          alt=""
+          width="1920"
+          height="1080"
+          decoding="async"
+          className={`h-full w-full object-cover ${className}`}
+        />
+      </picture>
     </motion.div>
   );
 }
@@ -644,6 +674,8 @@ export function LandingPage() {
               className={heroObjectPosition}
             />
 
+            <Rainbow active={isMiracle} mobile={mobile} reduceMotion={Boolean(reduceMotion)} className={heroObjectPosition} />
+
             <motion.div
               className="absolute inset-0 z-20"
               style={{ maskImage, WebkitMaskImage: maskImage }}
@@ -663,7 +695,6 @@ export function LandingPage() {
           <RainEffect active={!isMiracle} intensity={mobile ? 0.75 : 1.3} />
         </motion.div>
 
-        <Rainbow active={isMiracle} mobile={mobile} />
         <AnimatePresence>
           <Sun active={isMiracle} mobile={mobile} />
         </AnimatePresence>
