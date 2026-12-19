@@ -500,7 +500,11 @@ export function LandingPage() {
   const cloudProgress = useTransform(scrollY, [timeline.miracleEnd, timeline.transitionEnd], [0, 1], { clamp: true });
   const discoveryProgress = useTransform(scrollY, [timeline.transitionEnd, timeline.discoveryEnd], [0, 1], { clamp: true });
   const cloudTwoProgress = useTransform(scrollY, [timeline.discoveryEnd, timeline.cloudTwoEnd], [0, 1], { clamp: true });
-  const umbrellaTop = useTransform(stormProgress, [0, 1], [mobile ? '112vh' : '100vh', mobile ? '1.5vh' : '-7vh']);
+  const navVariant = readNavVariant(location.search);
+  const umbrellaTop = useTransform(stormProgress, [0, 1], [
+    mobile ? '112vh' : '100vh',
+    mobile ? '1.5vh' : navVariant ? '-19vh' : '-7vh',
+  ]);
   const umbrellaScale = useTransform(stormProgress, [0, 1], [mobile ? 0.96 : 1, 1]);
   const umbrellaOpacity = useTransform(
     scrollY,
@@ -529,7 +533,7 @@ export function LandingPage() {
     { clamp: true },
   );
   const logoOpacity = useTransform(scrollY, [0, timeline.stormEnd * 0.36], [1, 0]);
-  const maskLine = useMotionTemplate`calc(${umbrellaTop} + ${mobile ? '10svh' : '12vh'})`;
+  const maskLine = useMotionTemplate`calc(${umbrellaTop} + ${mobile ? '10svh' : navVariant ? '18vh' : '12vh'})`;
   const maskImage = useMotionTemplate`linear-gradient(to bottom, black ${maskLine}, transparent calc(${maskLine} + 46px))`;
   const discoveryVisible =
     scrollValue >=
@@ -547,7 +551,6 @@ export function LandingPage() {
     scrollValue < firstUmbrellaExit ||
     (scrollValue > secondUmbrellaEntrance && scrollValue < timeline.storyEnd);
   const heroObjectPosition = mobile ? 'object-center' : 'object-top';
-  const navVariant = readNavVariant(location.search);
 
   useEffect(() => {
     if ((location.state as { skipAnimation?: boolean } | null)?.skipAnimation) {
