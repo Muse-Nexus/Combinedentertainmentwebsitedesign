@@ -16,6 +16,7 @@ import { Link, useLocation } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { RainEffect } from './RainEffect';
 import { UMBRELLA_SECTIONS, UmbrellaNav } from './UmbrellaNav';
+import { readNavVariant, UmbrellaNavVariant } from './UmbrellaNavVariants';
 import { Navbar } from './Navbar';
 import { HomeContent } from './HomeContent';
 
@@ -546,6 +547,7 @@ export function LandingPage() {
     scrollValue < firstUmbrellaExit ||
     (scrollValue > secondUmbrellaEntrance && scrollValue < timeline.storyEnd);
   const heroObjectPosition = mobile ? 'object-center' : 'object-top';
+  const navVariant = readNavVariant(location.search);
 
   useEffect(() => {
     if ((location.state as { skipAnimation?: boolean } | null)?.skipAnimation) {
@@ -603,7 +605,15 @@ export function LandingPage() {
           className="pointer-events-none fixed inset-x-0 z-[100] flex origin-top justify-center"
         >
           <div className="pointer-events-auto relative drop-shadow-2xl">
-            <UmbrellaNav displayWidth={mobile ? 'min(98vw, 600px)' : 'min(84vw, 920px)'} />
+            {navVariant ? (
+              <UmbrellaNavVariant
+                variant={navVariant}
+                mobile={mobile}
+                displayWidth={mobile ? '100vw' : 'min(98vw, 1360px)'}
+              />
+            ) : (
+              <UmbrellaNav displayWidth={mobile ? 'min(98vw, 600px)' : 'min(84vw, 920px)'} />
+            )}
             <AnimatePresence>
               {isMiracle && !mobile && (
                 <motion.div
@@ -623,7 +633,7 @@ export function LandingPage() {
       )}
 
       <AnimatePresence>
-        {compactMenuVisible && (
+        {compactMenuVisible && !navVariant && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
